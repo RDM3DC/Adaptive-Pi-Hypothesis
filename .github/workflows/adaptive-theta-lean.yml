@@ -1,0 +1,48 @@
+name: Adaptive Theta Lean verification
+on:
+  push:
+    branches: [research/adaptive-theta-lean-v08]
+    paths: ['formal/lean/**', '.github/workflows/adaptive-theta-lean.yml']
+  pull_request:
+    paths: ['formal/lean/**', '.github/workflows/adaptive-theta-lean.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install pinned Elan and initialize dependencies
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake update
+          lake exe cache get
+          lake build
+      - name: Audit theorem dependencies
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lake env lean AdaptiveTheta.lean | tee axiom-audit.txt
+          if grep -q sorryAx axiom-audit.txt; then
+            echo "Unverified proof dependency"
+            exit 1
+          fi
+          if [ "$(grep -c 'depends on axioms\|does not depend on any axioms' axiom-audit.txt)" -ne 12 ]; then
+            echo "Expected exactly twelve theorem dependency reports"
+            exit 1
+          fi
+          echo "Twelve theorem dependency reports checked."
