@@ -41,8 +41,8 @@ jobs:
             echo "Unverified proof dependency"
             exit 1
           fi
-          if [ "$(grep -c 'depends on axioms\|does not depend on any axioms' axiom-audit.txt)" -ne 8 ]; then
-            echo "Expected exactly eight theorem dependency reports"
+          if [ "$(grep -c 'depends on axioms\|does not depend on any axioms' axiom-audit.txt)" -ne 12 ]; then
+            echo "Expected exactly twelve theorem dependency reports"
             exit 1
           fi
-          echo "Eight theorem dependency reports checked."
+          echo "Twelve theorem dependency reports checked."
