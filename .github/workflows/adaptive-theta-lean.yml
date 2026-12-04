@@ -1,0 +1,43 @@
+name: Adaptive Theta Lean verification
+on:
+  push:
+    branches: [research/adaptive-theta-lean-v08]
+    paths: ['formal/lean/**', '.github/workflows/adaptive-theta-lean.yml']
+  pull_request:
+    paths: ['formal/lean/**', '.github/workflows/adaptive-theta-lean.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          lake-package-directory: formal/lean
+          auto-config: false
+          build: true
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Audit theorem dependencies
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lake env lean AdaptiveTheta.lean | tee axiom-audit.txt
+          if grep -q sorryAx axiom-audit.txt; then
+            echo "Unverified proof dependency"
+            exit 1
+          fi
+          if [ "$(grep -c 'depends on axioms\|does not depend on any axioms' axiom-audit.txt)" -ne 5 ]; then
+            echo "Expected exactly five theorem dependency reports"
+            exit 1
+          fi
+          echo "Five theorem dependency reports checked."
