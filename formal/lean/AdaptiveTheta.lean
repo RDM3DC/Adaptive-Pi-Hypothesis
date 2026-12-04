@@ -78,6 +78,37 @@ theorem reversible_scale_iff (α : Type) (e : α ≃ α)
   · intro h x
     exact (scale_sign_iff (q (e x)) (d x) (hd x)).mpr (h (e x))
 
+-- An arbitrary-dimensional factor certificate: Q(x) = sum_i d_i (Bx)_i^2.
+-- Bx is represented by its evaluated coordinates v.
+theorem weighted_squares_nonneg (n : ℕ) (d v : Fin n → ℝ)
+    (hd : ∀ i, 0 ≤ d i) :
+    0 ≤ ∑ i, d i * (v i)^2 := by
+  exact Finset.sum_nonneg (fun i _ => mul_nonneg (hd i) (sq_nonneg (v i)))
+
+-- A certified absolute error cannot consume more than the known margin.
+theorem perturbation_margin (q actual ε : ℝ)
+    (hq : ε ≤ q) (he : |actual - q| ≤ ε) : 0 ≤ actual := by
+  have h := (abs_le.mp he).1
+  linarith
+
+-- The pointwise certificate also transfers across any dimension of test space.
+theorem factor_certificate (α : Type) (n : ℕ)
+    (q : α → ℝ) (d : Fin n → ℝ) (v : α → Fin n → ℝ)
+    (hd : ∀ i, 0 ≤ d i)
+    (hf : ∀ x, q x = ∑ i, d i * (v x i)^2) :
+    ∀ x, 0 ≤ q x := by
+  intro x
+  rw [hf x]
+  exact weighted_squares_nonneg n d (v x) hd
+
+-- Robust positive semidefiniteness when an error bound is certified in every direction.
+theorem robust_form (α : Type) (q actual ε : α → ℝ)
+    (hq : ∀ x, ε x ≤ q x)
+    (he : ∀ x, |actual x - q x| ≤ ε x) :
+    ∀ x, 0 ≤ actual x := by
+  intro x
+  exact perturbation_margin (q x) (actual x) (ε x) (hq x) (he x)
+
 end AdaptiveTheta
 
 #print axioms AdaptiveTheta.graded_moment
@@ -89,3 +120,8 @@ end AdaptiveTheta
 #print axioms AdaptiveTheta.pointwise_domination_iff
 #print axioms AdaptiveTheta.relative_gap
 #print axioms AdaptiveTheta.reversible_scale_iff
+
+#print axioms AdaptiveTheta.weighted_squares_nonneg
+#print axioms AdaptiveTheta.perturbation_margin
+#print axioms AdaptiveTheta.factor_certificate
+#print axioms AdaptiveTheta.robust_form
