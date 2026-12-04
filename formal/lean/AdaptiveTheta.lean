@@ -23,7 +23,7 @@ theorem quadratic_positive (a b c x y : ℝ)
       a*(a*x^2+2*b*x*y+c*y^2) =
         (a*x+b*y)^2+(a*c-b^2)*y^2 := by ring
   by_cases hy : y = 0
-  · have hx : x ≠ 0 := hv.resolve_right hy
+  · have hx : x ≠ 0 := hv.resolve_right (fun h => h hy)
     have hxx : 0 < x^2 := sq_pos_of_ne_zero hx
     rw [hy]
     simpa using mul_pos ha hxx
@@ -32,8 +32,8 @@ theorem quadratic_positive (a b c x y : ℝ)
     have htotal : 0 < a*(a*x^2+2*b*x*y+c*y^2) := by
       rw [hidentity]
       exact add_pos_of_nonneg_of_pos (sq_nonneg _) hprod
-    by_contra hn
-    have hnon : a*x^2+2*b*x*y+c*y^2 ≤ 0 := le_of_not_gt hn
+    apply lt_of_not_ge
+    intro hnon
     exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos ha.le hnon)) htotal
 
 -- Congruence scaling preserves scalar sign, including negative directions.
@@ -52,6 +52,32 @@ theorem scale_sign_iff (q d : ℝ) (hd : d ≠ 0) :
 theorem negative_control :
     (1 : ℝ)*1^2+2*2*1*(-1)+1*(-1)^2 < 0 := by norm_num
 
+-- Domination in every direction, without choosing a basis.
+theorem pointwise_domination_iff (α : Type) (P N : α → ℝ) :
+    (∀ x, 0 ≤ P x - N x) ↔ (∀ x, N x ≤ P x) := by
+  constructor
+  · intro h x
+    exact (domination_iff (P x) (N x)).mp (h x)
+  · intro h x
+    exact (domination_iff (P x) (N x)).mpr (h x)
+
+-- A relative dominance bound supplies an explicit positivity margin.
+theorem relative_gap (p n δ : ℝ) (h : n ≤ (1 - δ) * p) :
+    δ * p ≤ p - n := by
+  nlinarith only [h]
+
+-- Reversible reparametrization and nonzero scaling cannot hide a negative direction.
+theorem reversible_scale_iff (α : Type) (e : α ≃ α)
+    (q d : α → ℝ) (hd : ∀ x, d x ≠ 0) :
+    (∀ x, 0 ≤ d x ^ 2 * q (e x)) ↔ (∀ x, 0 ≤ q x) := by
+  constructor
+  · intro h y
+    have hy := (scale_sign_iff (q (e (e.symm y))) (d (e.symm y))
+      (hd (e.symm y))).mp (h (e.symm y))
+    simpa using hy
+  · intro h x
+    exact (scale_sign_iff (q (e x)) (d x) (hd x)).mpr (h (e x))
+
 end AdaptiveTheta
 
 #print axioms AdaptiveTheta.graded_moment
@@ -59,3 +85,7 @@ end AdaptiveTheta
 #print axioms AdaptiveTheta.quadratic_positive
 #print axioms AdaptiveTheta.scale_sign_iff
 #print axioms AdaptiveTheta.negative_control
+
+#print axioms AdaptiveTheta.pointwise_domination_iff
+#print axioms AdaptiveTheta.relative_gap
+#print axioms AdaptiveTheta.reversible_scale_iff
